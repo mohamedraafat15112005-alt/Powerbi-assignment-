@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "HotelBookingDashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b66b99be-38c3-48b8-9c68-b54e5bec1494"
+  }
+}

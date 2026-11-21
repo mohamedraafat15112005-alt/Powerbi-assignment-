@@ -1,0 +1,61 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 574.42796505022443,
+            "y": -50
+          },
+          "nodeIndex": "dim_country",
+          "nodeLineageTag": "03f934da-2a82-5b69-81a0-cb7da7b2962b",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 435.38651633140046
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "576ab836-f7fa-5a41-9d2c-26987d5ce138",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.11426512373953,
+            "y": 152.14496810634091
+          },
+          "nodeIndex": "fact_bookings",
+          "nodeLineageTag": "db036369-3805-5d86-b9dd-29aac1cfc1ab",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

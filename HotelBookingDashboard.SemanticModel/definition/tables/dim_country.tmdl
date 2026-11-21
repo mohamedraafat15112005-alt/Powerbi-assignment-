@@ -1,0 +1,36 @@
+table dim_country
+	lineageTag: 03f934da-2a82-5b69-81a0-cb7da7b2962b
+
+	column country
+		dataType: string
+		isHidden
+		lineageTag: 8947289e-385a-5593-9020-304196d2e2c8
+		summarizeBy: none
+		sourceColumn: country
+
+	column country_name
+		dataType: string
+		lineageTag: 45426d94-f2e0-5288-8dd9-3e58804432ac
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: country_name
+
+	column continent
+		dataType: string
+		lineageTag: 5081db65-c218-526a-bd50-b620f4472177
+		dataCategory: Continent
+		summarizeBy: none
+		sourceColumn: continent
+
+	partition dim_country = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_country.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"country", type text}, {"country_name", type text}, {"continent", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

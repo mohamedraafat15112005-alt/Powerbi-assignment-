@@ -1,0 +1,84 @@
+createOrReplace
+
+	ref table fact_bookings
+
+		/// Number of bookings (canceled + not canceled)
+		measure 'Total Bookings' = COUNTROWS ( fact_bookings )
+			formatString: #,0
+			displayFolder: 1. Bookings
+
+		measure 'Canceled Bookings' = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 1 )
+			formatString: #,0
+			displayFolder: 1. Bookings
+
+		measure 'Confirmed Bookings' = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 0 )
+			formatString: #,0
+			displayFolder: 1. Bookings
+
+		measure 'Cancellation Rate' = DIVIDE ( [Canceled Bookings], [Total Bookings] )
+			formatString: 0.0%
+			displayFolder: 1. Bookings
+
+		/// Booking value of stays that actually happened (EUR)
+		measure Revenue = CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 0 )
+			formatString: \€#,0
+			displayFolder: 2. Revenue
+
+		/// Booking value of canceled / no-show bookings (EUR)
+		measure 'Lost Revenue' = CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 1 )
+			formatString: \€#,0
+			displayFolder: 2. Revenue
+
+		measure 'Room Nights' = CALCULATE ( SUM ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+			formatString: #,0
+			displayFolder: 2. Revenue
+
+		/// Average Daily Rate = revenue / room nights sold
+		measure 'Avg Daily Rate' = DIVIDE ( [Revenue], [Room Nights] )
+			formatString: \€#,0.00
+			displayFolder: 2. Revenue
+
+		measure 'Revenue LY' = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+			formatString: \€#,0
+			displayFolder: 2. Revenue
+
+		measure 'Revenue YoY %' = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 2. Revenue
+
+		measure 'Avg Lead Time' = AVERAGE ( fact_bookings[lead_time] )
+			formatString: #,0
+			displayFolder: 3. Guests
+
+		measure 'Avg Length of Stay' = CALCULATE ( AVERAGE ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+			formatString: #,0.0
+			displayFolder: 3. Guests
+
+		measure 'Total Guests' = CALCULATE ( SUM ( fact_bookings[total_guests] ), fact_bookings[is_canceled] = 0 )
+			formatString: #,0
+			displayFolder: 3. Guests
+
+		measure 'Repeat Guest %' = DIVIDE ( CALCULATE ( [Total Bookings], fact_bookings[guest_type] = "Repeat Guest" ), [Total Bookings] )
+			formatString: 0.0%
+			displayFolder: 3. Guests
+
+		measure 'Avg Special Requests' = AVERAGE ( fact_bookings[total_of_special_requests] )
+			formatString: #,0.00
+			displayFolder: 3. Guests
+
+		/// Counts bookings by the date they were MADE (inactive relationship; calendar starts 2015)
+		measure 'Bookings by Booking Date' = CALCULATE ( [Total Bookings], USERELATIONSHIP ( fact_bookings[booking_date], dim_date[date] ) )
+			formatString: #,0
+			displayFolder: 3. Guests
+
+		measure 'Selected Hotel' = SELECTEDVALUE ( fact_bookings[hotel], "All Hotels" )
+			displayFolder: 4. Labels
+
+		/// Dynamic subtitle for the report header
+		measure 'Report Subtitle' = [Selected Hotel] & "  |  Arrivals " & FORMAT ( MIN ( fact_bookings[arrival_date] ), "mmm yyyy" ) & " - " & FORMAT ( MAX ( fact_bookings[arrival_date] ), "mmm yyyy" ) & "  |  " & FORMAT ( [Total Bookings], "#,0" ) & " bookings"
+			displayFolder: 4. Labels
+
+		/// Use in conditional formatting > Field value (green / amber / red)
+		measure 'Cancellation Rate Color' = SWITCH ( TRUE (), [Cancellation Rate] >= 0.40, "#d03b3b", [Cancellation Rate] >= 0.25, "#fab219", "#0ca30c" )
+			displayFolder: 4. Labels
+

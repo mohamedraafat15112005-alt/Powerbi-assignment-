@@ -1,0 +1,378 @@
+table fact_bookings
+	lineageTag: db036369-3805-5d86-b9dd-29aac1cfc1ab
+
+	/// Number of bookings (canceled + not canceled)
+	measure 'Total Bookings' = COUNTROWS ( fact_bookings )
+		formatString: #,0
+		displayFolder: 1. Bookings
+		lineageTag: 715b77e4-049f-5363-9af5-8b54a930e4cc
+
+	measure 'Canceled Bookings' = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 1 )
+		formatString: #,0
+		displayFolder: 1. Bookings
+		lineageTag: 694e1b68-a2f2-57b0-a415-face061aff63
+
+	measure 'Confirmed Bookings' = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 0 )
+		formatString: #,0
+		displayFolder: 1. Bookings
+		lineageTag: 844415b8-e004-55f3-ba06-d5c37bc279f8
+
+	measure 'Cancellation Rate' = DIVIDE ( [Canceled Bookings], [Total Bookings] )
+		formatString: 0.0%
+		displayFolder: 1. Bookings
+		lineageTag: 6183f478-6c62-5277-b6c9-6ffa6dac473f
+
+	/// Booking value of stays that actually happened (EUR)
+	measure Revenue = CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 0 )
+		formatString: \€#,0
+		displayFolder: 2. Revenue
+		lineageTag: 6d8d110a-a2e4-5deb-b96d-0969e6758a6c
+
+	/// Booking value of canceled / no-show bookings (EUR)
+	measure 'Lost Revenue' = CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 1 )
+		formatString: \€#,0
+		displayFolder: 2. Revenue
+		lineageTag: e4012dd0-5c14-563a-a6d9-c28e7809fc1f
+
+	measure 'Room Nights' = CALCULATE ( SUM ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+		formatString: #,0
+		displayFolder: 2. Revenue
+		lineageTag: f30164cf-db27-559a-827c-d53fcc89df9f
+
+	/// Average Daily Rate = revenue / room nights sold
+	measure 'Avg Daily Rate' = DIVIDE ( [Revenue], [Room Nights] )
+		formatString: \€#,0.00
+		displayFolder: 2. Revenue
+		lineageTag: 8a917f05-7f02-58f6-a566-bb4b81d21f98
+
+	measure 'Revenue LY' = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+		formatString: \€#,0
+		displayFolder: 2. Revenue
+		lineageTag: cf3ca814-de2b-5c3d-831d-596a4f6bd1ea
+
+	measure 'Revenue YoY %' = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Revenue
+		lineageTag: 04733b52-f319-5c1f-b2ac-b3656f083fe0
+
+	measure 'Avg Lead Time' = AVERAGE ( fact_bookings[lead_time] )
+		formatString: #,0
+		displayFolder: 3. Guests
+		lineageTag: 27bb5490-0f23-5307-b2b8-526cd18964fc
+
+	measure 'Avg Length of Stay' = CALCULATE ( AVERAGE ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+		formatString: #,0.0
+		displayFolder: 3. Guests
+		lineageTag: 9fa2fbe5-b106-5b2f-acb0-b7367bad7418
+
+	measure 'Total Guests' = CALCULATE ( SUM ( fact_bookings[total_guests] ), fact_bookings[is_canceled] = 0 )
+		formatString: #,0
+		displayFolder: 3. Guests
+		lineageTag: bf14cbd8-9676-5afc-aac2-286e1c4d80c8
+
+	measure 'Repeat Guest %' = DIVIDE ( CALCULATE ( [Total Bookings], fact_bookings[guest_type] = "Repeat Guest" ), [Total Bookings] )
+		formatString: 0.0%
+		displayFolder: 3. Guests
+		lineageTag: ae2c91b6-f256-5277-b5e1-7f052353c96f
+
+	measure 'Avg Special Requests' = AVERAGE ( fact_bookings[total_of_special_requests] )
+		formatString: #,0.00
+		displayFolder: 3. Guests
+		lineageTag: 54e973d0-756b-57f5-9d46-27d848ba34c1
+
+	/// Counts bookings by the date they were MADE (inactive relationship; calendar starts 2015)
+	measure 'Bookings by Booking Date' = CALCULATE ( [Total Bookings], USERELATIONSHIP ( fact_bookings[booking_date], dim_date[date] ) )
+		formatString: #,0
+		displayFolder: 3. Guests
+		lineageTag: 3a0360ed-7fc8-5087-95d1-43ba41de8464
+
+	measure 'Selected Hotel' = SELECTEDVALUE ( fact_bookings[hotel], "All Hotels" )
+		displayFolder: 4. Labels
+		lineageTag: 5dbc4f0d-f495-59fc-abf8-07fcad44eb98
+
+	/// Dynamic subtitle for the report header
+	measure 'Report Subtitle' = [Selected Hotel] & "  |  Arrivals " & FORMAT ( MIN ( fact_bookings[arrival_date] ), "mmm yyyy" ) & " - " & FORMAT ( MAX ( fact_bookings[arrival_date] ), "mmm yyyy" ) & "  |  " & FORMAT ( [Total Bookings], "#,0" ) & " bookings"
+		displayFolder: 4. Labels
+		lineageTag: 52dcabb4-5a0c-516a-95fa-53ff07ef534d
+
+	/// Use in conditional formatting > Field value (green / amber / red)
+	measure 'Cancellation Rate Color' = SWITCH ( TRUE (), [Cancellation Rate] >= 0.40, "#d03b3b", [Cancellation Rate] >= 0.25, "#fab219", "#0ca30c" )
+		displayFolder: 4. Labels
+		lineageTag: 71476e4a-a0a5-5b0b-9aa1-f0af70382fd1
+
+	column booking_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 95f89faa-a58d-5594-9983-536ce8e58628
+		summarizeBy: none
+		sourceColumn: booking_id
+
+		annotation SummarizationSetBy = User
+
+	column hotel
+		dataType: string
+		lineageTag: e226ac29-a4cf-5a36-85c1-aa9f6823d81f
+		summarizeBy: none
+		sourceColumn: hotel
+
+	column is_canceled
+		dataType: int64
+		formatString: 0
+		lineageTag: c90afd6c-b23d-55a4-9357-a06b0730ee58
+		summarizeBy: sum
+		sourceColumn: is_canceled
+
+	column reservation_status
+		dataType: string
+		lineageTag: d9225231-54ee-52ef-8b99-015c08d79d5e
+		summarizeBy: none
+		sourceColumn: reservation_status
+
+	column arrival_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: f34e0869-dd99-5d68-98fe-4f9e85457d08
+		summarizeBy: none
+		sourceColumn: arrival_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column booking_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 00aa5fb9-18dc-59ec-9919-8bdf37520a57
+		summarizeBy: none
+		sourceColumn: booking_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column lead_time
+		dataType: int64
+		formatString: 0
+		lineageTag: 53cf8c8b-0d6d-5cbe-9ba5-0db3395929f8
+		summarizeBy: sum
+		sourceColumn: lead_time
+
+	column lead_time_group
+		dataType: string
+		lineageTag: d88b8a84-2e6d-5abc-ae32-e9952610ad35
+		summarizeBy: none
+		sourceColumn: lead_time_group
+		sortByColumn: lead_time_group_order
+
+	column lead_time_group_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 344cb718-7324-59ca-bb04-75335feca3af
+		summarizeBy: none
+		sourceColumn: lead_time_group_order
+
+		annotation SummarizationSetBy = User
+
+	column stays_in_weekend_nights
+		dataType: int64
+		formatString: 0
+		lineageTag: bfd79104-c523-5088-a10f-c34a7528fba6
+		summarizeBy: sum
+		sourceColumn: stays_in_weekend_nights
+
+	column stays_in_week_nights
+		dataType: int64
+		formatString: 0
+		lineageTag: 691568b2-3556-5a43-a4cd-8bcd3bf37859
+		summarizeBy: sum
+		sourceColumn: stays_in_week_nights
+
+	column total_nights
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ec75364-03bd-5aac-a18b-b196a6207619
+		summarizeBy: sum
+		sourceColumn: total_nights
+
+	column stay_length_group
+		dataType: string
+		lineageTag: ee649084-7f6a-5f67-b5be-0ff145e6288a
+		summarizeBy: none
+		sourceColumn: stay_length_group
+		sortByColumn: stay_length_group_order
+
+	column stay_length_group_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 65e09dab-a475-5713-9b00-6dce829d4b52
+		summarizeBy: none
+		sourceColumn: stay_length_group_order
+
+		annotation SummarizationSetBy = User
+
+	column adults
+		dataType: int64
+		formatString: 0
+		lineageTag: f7b72a48-56cb-5d31-bf0e-56a774537067
+		summarizeBy: sum
+		sourceColumn: adults
+
+	column children
+		dataType: int64
+		formatString: 0
+		lineageTag: 1699b61e-a713-5763-8734-de2e536c7416
+		summarizeBy: sum
+		sourceColumn: children
+
+	column babies
+		dataType: int64
+		formatString: 0
+		lineageTag: 295612e9-4c90-52ad-a07c-481b6d67a857
+		summarizeBy: sum
+		sourceColumn: babies
+
+	column total_guests
+		dataType: int64
+		formatString: 0
+		lineageTag: b86e662c-7e87-5cb7-8739-90885a870be7
+		summarizeBy: sum
+		sourceColumn: total_guests
+
+	column has_kids
+		dataType: string
+		lineageTag: 6f26a029-b870-5a6d-9d2d-411f4f066f6f
+		summarizeBy: none
+		sourceColumn: has_kids
+
+	column meal_plan
+		dataType: string
+		lineageTag: 5580d0b5-f124-5ce0-a5c1-1a91a26771a7
+		summarizeBy: none
+		sourceColumn: meal_plan
+
+	column country
+		dataType: string
+		isHidden
+		lineageTag: 5a5edb05-3d51-5dc5-a5ea-73dde9e5f210
+		summarizeBy: none
+		sourceColumn: country
+
+	column market_segment
+		dataType: string
+		lineageTag: 9bb0e9c7-1610-5b8a-b3eb-1ec96b6fdf63
+		summarizeBy: none
+		sourceColumn: market_segment
+
+	column distribution_channel
+		dataType: string
+		lineageTag: 19e56252-3e82-5506-bf80-a44b567aab2d
+		summarizeBy: none
+		sourceColumn: distribution_channel
+
+	column guest_type
+		dataType: string
+		lineageTag: 72d00c02-442c-5ef7-9329-0b4f3291c74a
+		summarizeBy: none
+		sourceColumn: guest_type
+
+	column previous_cancellations
+		dataType: int64
+		formatString: 0
+		lineageTag: 91dbf054-7c95-543a-972f-681d170993c6
+		summarizeBy: sum
+		sourceColumn: previous_cancellations
+
+	column reserved_room_type
+		dataType: string
+		lineageTag: 6f59c660-ccfb-56da-a860-d94a1aeb2fc8
+		summarizeBy: none
+		sourceColumn: reserved_room_type
+
+	column assigned_room_type
+		dataType: string
+		lineageTag: 29c38d72-0b48-5f0e-ba7e-bdeb3462dced
+		summarizeBy: none
+		sourceColumn: assigned_room_type
+
+	column room_changed
+		dataType: string
+		lineageTag: ffeb7652-0614-5401-848c-1af2071f263d
+		summarizeBy: none
+		sourceColumn: room_changed
+
+	column booking_changes
+		dataType: int64
+		formatString: 0
+		lineageTag: a56c1d8a-08d6-5c0f-8563-64b924ab7f57
+		summarizeBy: sum
+		sourceColumn: booking_changes
+
+	column deposit_type
+		dataType: string
+		lineageTag: a73afbfc-9beb-5728-9cf3-b4819ff97855
+		summarizeBy: none
+		sourceColumn: deposit_type
+
+	column agent
+		dataType: int64
+		formatString: 0
+		lineageTag: 144f9a8d-75f5-5bc7-b018-e73ab122a749
+		summarizeBy: none
+		sourceColumn: agent
+
+		annotation SummarizationSetBy = User
+
+	column days_in_waiting_list
+		dataType: int64
+		formatString: 0
+		lineageTag: a4e60687-3f19-50fd-9443-cdd808d4f9c7
+		summarizeBy: sum
+		sourceColumn: days_in_waiting_list
+
+	column customer_type
+		dataType: string
+		lineageTag: f8bed300-a7b2-50cf-8061-fccd136a8ead
+		summarizeBy: none
+		sourceColumn: customer_type
+
+	column adr
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3d8081ba-556c-5d48-9913-562dd51a0f75
+		summarizeBy: sum
+		sourceColumn: adr
+
+	column booking_value
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 529d32d7-3a47-5a79-98f2-d4914b877a44
+		summarizeBy: sum
+		sourceColumn: booking_value
+
+	column required_car_parking_spaces
+		dataType: int64
+		formatString: 0
+		lineageTag: 7325a74e-59be-59de-90c2-7ed07231995d
+		summarizeBy: sum
+		sourceColumn: required_car_parking_spaces
+
+	column total_of_special_requests
+		dataType: int64
+		formatString: 0
+		lineageTag: ac449fb6-e22b-5e87-83ea-67664da64619
+		summarizeBy: none
+		sourceColumn: total_of_special_requests
+
+		annotation SummarizationSetBy = User
+
+	partition fact_bookings = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_bookings.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"booking_id", Int64.Type}, {"hotel", type text}, {"is_canceled", Int64.Type}, {"reservation_status", type text}, {"arrival_date", type date}, {"booking_date", type date}, {"lead_time", Int64.Type}, {"lead_time_group", type text}, {"lead_time_group_order", Int64.Type}, {"stays_in_weekend_nights", Int64.Type}, {"stays_in_week_nights", Int64.Type}, {"total_nights", Int64.Type}, {"stay_length_group", type text}, {"stay_length_group_order", Int64.Type}, {"adults", Int64.Type}, {"children", Int64.Type}, {"babies", Int64.Type}, {"total_guests", Int64.Type}, {"has_kids", type text}, {"meal_plan", type text}, {"country", type text}, {"market_segment", type text}, {"distribution_channel", type text}, {"guest_type", type text}, {"previous_cancellations", Int64.Type}, {"reserved_room_type", type text}, {"assigned_room_type", type text}, {"room_changed", type text}, {"booking_changes", Int64.Type}, {"deposit_type", type text}, {"agent", Int64.Type}, {"days_in_waiting_list", Int64.Type}, {"customer_type", type text}, {"adr", type number}, {"booking_value", type number}, {"required_car_parking_spaces", Int64.Type}, {"total_of_special_requests", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

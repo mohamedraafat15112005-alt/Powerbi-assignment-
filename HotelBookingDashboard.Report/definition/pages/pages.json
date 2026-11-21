@@ -1,0 +1,9 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+  "pageOrder": [
+    "97e1f0642b952b08d6a6",
+    "pageCancellations",
+    "pageGuests"
+  ],
+  "activePageName": "97e1f0642b952b08d6a6"
+}

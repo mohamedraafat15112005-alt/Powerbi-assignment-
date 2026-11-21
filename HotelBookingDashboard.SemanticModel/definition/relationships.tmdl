@@ -1,0 +1,15 @@
+relationship 63825f8b-afa5-53cc-82dc-766ec217ee38
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_bookings.arrival_date
+	toColumn: dim_date.date
+
+relationship fa7ee8c3-d671-5ac0-916e-225f7004005e
+	isActive: false
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_bookings.booking_date
+	toColumn: dim_date.date
+
+relationship fa736884-a6d9-5623-a62b-ad3fec8adc27
+	fromColumn: fact_bookings.country
+	toColumn: dim_country.country
+

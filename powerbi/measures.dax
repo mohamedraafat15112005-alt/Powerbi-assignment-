@@ -1,0 +1,99 @@
+// ============================================================================
+// Hotel Booking Demand - DAX measures
+// ----------------------------------------------------------------------------
+// Fastest way: paste measures.tmdl into Power BI Desktop's TMDL view (one shot).
+// Manual way : Modeling > New measure, paste ONE measure at a time, then set the
+//              format shown in the comment above it.
+// Tables     : fact_bookings, dim_date, dim_country (see docs/POWERBI_GUIDE.md)
+// ============================================================================
+
+
+// ---------- 1. Bookings -----------------------------------------------------
+
+// Format: Whole number
+Total Bookings = COUNTROWS ( fact_bookings )
+
+// Format: Whole number
+Canceled Bookings = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 1 )
+
+// Format: Whole number
+Confirmed Bookings = CALCULATE ( [Total Bookings], fact_bookings[is_canceled] = 0 )
+
+// Format: Percentage, 1 decimal
+Cancellation Rate = DIVIDE ( [Canceled Bookings], [Total Bookings] )
+
+
+// ---------- 2. Revenue (EUR) ------------------------------------------------
+
+// Booking value of stays that actually happened. Format: Currency € , 0 decimals
+Revenue =
+CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 0 )
+
+// Booking value of canceled / no-show bookings. Format: Currency €
+Lost Revenue =
+CALCULATE ( SUM ( fact_bookings[booking_value] ), fact_bookings[is_canceled] = 1 )
+
+// Format: Whole number
+Room Nights =
+CALCULATE ( SUM ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+
+// Average Daily Rate = revenue / room nights sold. Format: Currency €, 2 decimals
+Avg Daily Rate = DIVIDE ( [Revenue], [Room Nights] )
+
+// Needs dim_date marked as a Date table. Format: Currency €
+Revenue LY = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+// Format: Percentage, 1 decimal
+Revenue YoY % = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+
+
+// ---------- 3. Guests -------------------------------------------------------
+
+// Days between booking and arrival. Format: Whole number
+Avg Lead Time = AVERAGE ( fact_bookings[lead_time] )
+
+// Format: Decimal, 1 decimal
+Avg Length of Stay =
+CALCULATE ( AVERAGE ( fact_bookings[total_nights] ), fact_bookings[is_canceled] = 0 )
+
+// Format: Whole number
+Total Guests =
+CALCULATE ( SUM ( fact_bookings[total_guests] ), fact_bookings[is_canceled] = 0 )
+
+// Format: Percentage, 1 decimal
+Repeat Guest % =
+DIVIDE (
+    CALCULATE ( [Total Bookings], fact_bookings[guest_type] = "Repeat Guest" ),
+    [Total Bookings]
+)
+
+// Format: Decimal, 2 decimals
+Avg Special Requests = AVERAGE ( fact_bookings[total_of_special_requests] )
+
+// Bookings by the date they were MADE (uses the inactive relationship)
+Bookings by Booking Date =
+CALCULATE (
+    [Total Bookings],
+    USERELATIONSHIP ( fact_bookings[booking_date], dim_date[date] )
+)
+
+
+// ---------- 4. Labels & formatting -----------------------------------------
+
+Selected Hotel = SELECTEDVALUE ( fact_bookings[hotel], "All Hotels" )
+
+// Dynamic subtitle for the report header (use in a Card or as a visual title)
+Report Subtitle =
+[Selected Hotel] & "  |  Arrivals "
+    & FORMAT ( MIN ( fact_bookings[arrival_date] ), "mmm yyyy" ) & " - "
+    & FORMAT ( MAX ( fact_bookings[arrival_date] ), "mmm yyyy" ) & "  |  "
+    & FORMAT ( [Total Bookings], "#,0" ) & " bookings"
+
+// Conditional formatting > Field value: green < 25% <= amber < 40% <= red
+Cancellation Rate Color =
+SWITCH (
+    TRUE (),
+    [Cancellation Rate] >= 0.40, "#d03b3b",
+    [Cancellation Rate] >= 0.25, "#fab219",
+    "#0ca30c"
+)

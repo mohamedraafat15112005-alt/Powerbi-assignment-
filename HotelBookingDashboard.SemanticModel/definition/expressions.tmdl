@@ -1,0 +1,5 @@
+expression DataFolder = "C:\Users\MOHAMED\OneDrive\Documents\hotel-booking-powerbi\data\processed\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 4eb1a4b7-d513-53f2-94c5-1c7a4e667800
+
+	annotation PBI_ResultType = Text
+
